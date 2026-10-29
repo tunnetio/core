@@ -9,6 +9,11 @@ use tunnet_common::local_api::{
 
 use crate::cmds::ipc_or_err;
 
+/// Join blocks until the coordinator decides, which can take as long as a human
+/// takes to answer, so say so instead of looking hung.
+const AWAITING_APPROVAL: &str = "This invite needs the coordinator's approval. Waiting until \
+     it runs `tunnet requests` and `tunnet accept <peer-id>` (Ctrl-C to give up).";
+
 #[derive(Args, Debug)]
 pub struct CreateArgs {
     #[arg(long, env = "TUNNET_HOSTNAME")]
@@ -163,9 +168,32 @@ pub async fn run_join(args: JoinArgs, state_dir: Option<&str>) -> anyhow::Result
         auto_accept_firewall: args.auto_accept_firewall,
         no_encrypt_state: args.no_encrypt_state,
     };
+    if invite_requires_approval(&body.invite_code) {
+        eprintln!("{AWAITING_APPROVAL}");
+    }
     let resp = client.network_join(&body).await?;
     println!("{}", resp.message);
     crate::cmds::wait_until_daemon(state_dir, 60).await
+}
+
+/// Peeks at the invite's informational `admission` field without validating it:
+/// the daemon validates the invite, and this read only drives the notice.
+fn invite_requires_approval(code: &str) -> bool {
+    use base64::Engine as _;
+    use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
+    let code = code.trim();
+    let Ok(raw) = URL_SAFE_NO_PAD
+        .decode(code)
+        .or_else(|_| STANDARD.decode(code))
+    else {
+        return false;
+    };
+    #[derive(serde::Deserialize)]
+    struct Admission {
+        admission: Option<String>,
+    }
+    serde_json::from_slice::<Admission>(&raw)
+        .is_ok_and(|a| a.admission.as_deref() == Some("approval_required"))
 }
 
 pub async fn run_invite(args: InviteArgs, state_dir: Option<&str>) -> anyhow::Result<()> {
@@ -176,8 +204,14 @@ pub async fn run_invite(args: InviteArgs, state_dir: Option<&str>) -> anyhow::Re
         require_approval: args.reusable || args.require_approval,
         expires: args.expires,
     };
+    let require_approval = body.require_approval;
     let resp = client.direct_invite(&body).await?;
     println!("{}", resp.code);
+    if require_approval {
+        eprintln!(
+            "Joins with this invite wait for approval: `tunnet requests`, then `tunnet accept <peer-id>`."
+        );
+    }
     Ok(())
 }
 
@@ -406,5 +440,30 @@ pub async fn run_leave(args: LeaveArgs, state_dir: Option<&str>) -> anyhow::Resu
             }
             Ok(())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use base64::Engine as _;
+    use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
+
+    use super::invite_requires_approval;
+
+    #[test]
+    fn reads_admission_from_invite_payload() {
+        let approval = br#"{"invite_secret":"00","admission":"approval_required"}"#;
+        let immediate = br#"{"invite_secret":"00","admission":"immediate"}"#;
+        let absent = br#"{"invite_secret":"00"}"#;
+        assert!(invite_requires_approval(&URL_SAFE_NO_PAD.encode(approval)));
+        assert!(invite_requires_approval(&format!(
+            " {} ",
+            STANDARD.encode(approval)
+        )));
+        assert!(!invite_requires_approval(
+            &URL_SAFE_NO_PAD.encode(immediate)
+        ));
+        assert!(!invite_requires_approval(&URL_SAFE_NO_PAD.encode(absent)));
+        assert!(!invite_requires_approval("not an invite"));
     }
 }
