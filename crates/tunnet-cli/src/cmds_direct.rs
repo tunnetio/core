@@ -2,6 +2,7 @@
 
 use anyhow::Context;
 use clap::{Args, Subcommand};
+use tunnet_common::invite::{InviteAdmission, InviteSummary, decode_invite_payload};
 use tunnet_common::local_api::{
     DirectFirewallAddRequest, DirectInviteRequest, DirectKeepAliveRequest, DirectPolicySetRequest,
     NetworkCreateRequest, NetworkJoinRequest, NetworkLeaveRequest,
@@ -168,32 +169,14 @@ pub async fn run_join(args: JoinArgs, state_dir: Option<&str>) -> anyhow::Result
         auto_accept_firewall: args.auto_accept_firewall,
         no_encrypt_state: args.no_encrypt_state,
     };
-    if invite_requires_approval(&body.invite_code) {
+    // Informational read for the notice only; the daemon validates the invite.
+    let summary: anyhow::Result<InviteSummary> = decode_invite_payload(&body.invite_code);
+    if summary.is_ok_and(|i| i.admission == InviteAdmission::ApprovalRequired) {
         eprintln!("{AWAITING_APPROVAL}");
     }
     let resp = client.network_join(&body).await?;
     println!("{}", resp.message);
     crate::cmds::wait_until_daemon(state_dir, 60).await
-}
-
-/// Peeks at the invite's informational `admission` field without validating it:
-/// the daemon validates the invite, and this read only drives the notice.
-fn invite_requires_approval(code: &str) -> bool {
-    use base64::Engine as _;
-    use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
-    let code = code.trim();
-    let Ok(raw) = URL_SAFE_NO_PAD
-        .decode(code)
-        .or_else(|_| STANDARD.decode(code))
-    else {
-        return false;
-    };
-    #[derive(serde::Deserialize)]
-    struct Admission {
-        admission: Option<String>,
-    }
-    serde_json::from_slice::<Admission>(&raw)
-        .is_ok_and(|a| a.admission.as_deref() == Some("approval_required"))
 }
 
 pub async fn run_invite(args: InviteArgs, state_dir: Option<&str>) -> anyhow::Result<()> {
@@ -440,30 +423,5 @@ pub async fn run_leave(args: LeaveArgs, state_dir: Option<&str>) -> anyhow::Resu
             }
             Ok(())
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use base64::Engine as _;
-    use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
-
-    use super::invite_requires_approval;
-
-    #[test]
-    fn reads_admission_from_invite_payload() {
-        let approval = br#"{"invite_secret":"00","admission":"approval_required"}"#;
-        let immediate = br#"{"invite_secret":"00","admission":"immediate"}"#;
-        let absent = br#"{"invite_secret":"00"}"#;
-        assert!(invite_requires_approval(&URL_SAFE_NO_PAD.encode(approval)));
-        assert!(invite_requires_approval(&format!(
-            " {} ",
-            STANDARD.encode(approval)
-        )));
-        assert!(!invite_requires_approval(
-            &URL_SAFE_NO_PAD.encode(immediate)
-        ));
-        assert!(!invite_requires_approval(&URL_SAFE_NO_PAD.encode(absent)));
-        assert!(!invite_requires_approval("not an invite"));
     }
 }

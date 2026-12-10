@@ -5,37 +5,13 @@
 
 use anyhow::Context;
 use iroh::{EndpointAddr, EndpointId};
-use serde::{Deserialize, Serialize};
+use tunnet_common::invite::{Invite, decode_invite_payload};
+pub use tunnet_common::invite::{InviteAdmission, encode_invite};
 
 use super::connectivity::strip_overlay_addrs;
 use super::grants::{Genesis, verify_genesis, verifying_key_from_hex};
 
-/// How redeeming this invite admits an endpoint.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum InviteAdmission {
-    /// Single-use capability: valid redemption admits immediately.
-    #[default]
-    Immediate,
-    /// Redemption creates a pending request bound to the presenting EndpointId.
-    ApprovalRequired,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct InviteCode {
-    /// Signed network genesis. Verify before contacting the coordinator.
-    pub genesis: Genesis,
-    /// Unique per-invite secret (hex). Admission capability; not a network-wide secret.
-    pub invite_secret: String,
-    /// Issuance snapshot for client-side early expiry. Coordinator is authoritative.
-    pub expires_at: jiff::Timestamp,
-    /// Coordinator [`EndpointAddr`] at issue time. Bootstrap hints, not transport policy.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub coordinator_addr: Option<EndpointAddr>,
-    /// Informational copy of coordinator admission policy.
-    #[serde(default)]
-    pub admission: InviteAdmission,
-}
+pub type InviteCode = Invite<Genesis, EndpointAddr>;
 
 /// Address used to open JOIN_ALPN.
 ///
@@ -90,23 +66,10 @@ pub fn stamp_coordinator_addr(invite: &mut InviteCode, endpoint: &iroh::Endpoint
     invite.coordinator_addr = Some(strip_overlay_addrs(addr, &overlay));
 }
 
-/// Encode invite as URL-safe base64 JSON (no padding).
-pub fn encode_invite(invite: &InviteCode) -> anyhow::Result<String> {
-    let json = serde_json::to_vec(invite)?;
-    Ok(base64::Engine::encode(
-        &base64::engine::general_purpose::URL_SAFE_NO_PAD,
-        json,
-    ))
-}
-
+/// Decode and validate an invite: genesis signature, coordinator identity,
+/// secret length and expiry.
 pub fn decode_invite(code: &str) -> anyhow::Result<InviteCode> {
-    let raw = base64::Engine::decode(
-        &base64::engine::general_purpose::URL_SAFE_NO_PAD,
-        code.trim(),
-    )
-    .or_else(|_| base64::Engine::decode(&base64::engine::general_purpose::STANDARD, code.trim()))
-    .context("invalid invite code encoding")?;
-    let invite: InviteCode = serde_json::from_slice(&raw).context("invalid invite payload")?;
+    let invite: InviteCode = decode_invite_payload(code)?;
     let vk = verifying_key_from_hex(&invite.genesis.coordinator_verifying_key)
         .context("invalid coordinator key in invite")?;
     verify_genesis(&vk, &invite.genesis).context("invite genesis signature invalid")?;
@@ -183,6 +146,18 @@ mod tests {
         assert_eq!(decoded.genesis.network_name, "home");
         assert_eq!(decoded.invite_secret, inv.invite_secret);
         assert_eq!(decoded.coordinator_addr, inv.coordinator_addr);
+    }
+
+    #[test]
+    fn summary_reads_admission_of_signed_invite() {
+        let id = iroh::SecretKey::generate().public();
+        let mut inv = signed_invite(Some(id));
+        inv.coordinator_addr = Some(EndpointAddr::new(id));
+        inv.admission = InviteAdmission::ApprovalRequired;
+        let code = encode_invite(&inv).unwrap();
+        let summary: tunnet_common::invite::InviteSummary = decode_invite_payload(&code).unwrap();
+        assert_eq!(summary.admission, InviteAdmission::ApprovalRequired);
+        assert_eq!(summary.invite_secret, inv.invite_secret);
     }
 
     #[test]
