@@ -166,3 +166,11 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 strip = "symbols"
+
+# `Builder::direct_addr_filter` (n0-computer/iroh#4397) on top of iroh v1.6.0:
+# keeps overlay addresses out of QUIC NAT traversal candidates. Drop once released upstream.
+[patch.crates-io]
+iroh = { git = "https://github.com/tunnetio/iroh", rev = "a5dc62f121121abbce86c0c87de7dc5f766a023a" }
+iroh-base = { git = "https://github.com/tunnetio/iroh", rev = "a5dc62f121121abbce86c0c87de7dc5f766a023a" }
+iroh-dns = { git = "https://github.com/tunnetio/iroh", rev = "a5dc62f121121abbce86c0c87de7dc5f766a023a" }
+iroh-relay = { git = "https://github.com/tunnetio/iroh", rev = "a5dc62f121121abbce86c0c87de7dc5f766a023a" }
