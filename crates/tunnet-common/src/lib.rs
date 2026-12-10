@@ -1,5 +1,6 @@
 pub mod agent_policy;
 pub mod edge;
+pub mod invite;
 pub mod ipv6;
 pub mod local_api;
 pub mod packet;
