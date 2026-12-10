@@ -6,4 +6,4 @@ Most applications should depend on the [`tunnet`](https://crates.io/crates/tunne
 
 ## License
 
-MPL-2.0. See the repository [license map](../../LICENSING.md).
+MPL-2.0. See the repository [LICENSE](../../LICENSE).

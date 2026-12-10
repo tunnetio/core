@@ -1,18 +1,15 @@
-Tunnet uses a component-level licensing model.
+Tunnet core uses per-crate licensing. Each crate declares its license in the
+`license` field of its Cargo.toml:
 
-The authoritative licensing policy and path-by-path license map are in
-LICENSING.md.
+- MPL-2.0: tunnet, tunnet-agent, tunnet-core, tunnet-mobile, tunnet-node-napi
+  (with packages/tunnet), tunnet-posture, tunnet-service, tunnet-update.
+- Apache-2.0: tunnet-cli, tunnet-client, tunnet-common, tunnet-policy-engine,
+  tunnet-policy-napi, and the install scripts under scripts/.
 
-Unmodified standard license texts are stored in LICENSES/:
+The unmodified license texts are in licenses/:
 
-- LICENSES/MPL-2.0.txt
-- LICENSES/AGPL-3.0-only.txt
-- LICENSES/Apache-2.0.txt
+- licenses/MPL-2.0.txt
+- licenses/Apache-2.0.txt
 
-Third-party files remain governed by their own licenses, even when they are
-located inside a Tunnet component. File-level SPDX information, companion
-`.license` files, and `.reuse/dep5` take precedence over the default path map.
-
-Commercial alternatives are available for the AGPL-3.0-only components and,
-when expressly identified in an Order Form, for closed modifications to
-MPL-2.0 components.
+Third-party files remain governed by their own licenses. File-level SPDX
+information takes precedence over the per-crate license.

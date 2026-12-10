@@ -1,6 +1,6 @@
-# Contributing to Tunnet
+# Contributing to Tunnet core
 
-Thanks for your interest in contributing to Tunnet.
+Thanks for your interest in contributing to Tunnet core.
 
 Tunnet is under active development and is still pre-1.0. The project favors clean architecture, modern tooling, and correctness over preserving legacy behavior or backward compatibility.
 
@@ -9,7 +9,6 @@ Tunnet is under active development and is still pre-1.0. The project favors clea
 ### Required
 
 * **Rust 1.98.1**
-* **Bun 1.4.2**
 * **Git**
 * A platform-appropriate native build toolchain
 
@@ -31,31 +30,22 @@ cargo install cargo-nextest --locked
 
 ## Getting started
 
-Clone the repository and install the JavaScript/TypeScript dependencies:
-
 ```sh
-git clone https://github.com/tunnetio/Tunnet.git
-cd Tunnet
-bun install
+git clone https://github.com/tunnetio/core.git tunnet-core
+cd tunnet-core
 ```
 
 If you use `rustup`, entering the repository will automatically select the Rust version defined in `rust-toolchain.toml`.
-
-Install the repository Git hooks:
-
-```sh
-bunx lefthook install
-```
 
 ## Building
 
 Build the Rust workspace with:
 
 ```sh
-cargo build --workspace --exclude tunnet-desktop
+cargo build --workspace
 ```
 
-Managed mode is behind a `managed` cargo feature, on by default, so the default build is the full product. The Direct-only (P2P) configuration must keep building and passing tests:
+Managed mode (used by the managed product in [tunnetio/Tunnet](https://github.com/tunnetio/Tunnet)) is behind a `managed` cargo feature, on by default, so the default build is what gets released. The Direct-only (P2P) configuration must keep building and passing tests:
 
 | Crate | Default | Direct-only |
 |---|---|---|
@@ -68,8 +58,6 @@ Managed mode is behind a `managed` cargo feature, on by default, so the default 
 
 Code that only exists for Managed mode goes behind `#[cfg(feature = "managed")]`. CI runs clippy and the tests in both configurations.
 
-The repository also contains multiple applications and packages managed through the Bun workspace. See the root `package.json` for the available development and build commands. The mobile foundation is documented in [`apps/mobile/README.md`](apps/mobile/README.md)
-
 ## Testing
 
 Rust tests should preferably be run with:
@@ -77,14 +65,6 @@ Rust tests should preferably be run with:
 ```sh
 cargo nextest run --workspace
 ```
-
-JavaScript and TypeScript tests can be run with:
-
-```sh
-bun test
-```
-
-or through the component-specific scripts defined in the workspace.
 
 ## Formatting and linting
 
@@ -96,14 +76,6 @@ For Rust:
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --all-features
 ```
-
-For JavaScript and TypeScript:
-
-```sh
-bun run check
-```
-
-Lefthook runs repository checks automatically at the configured Git hook stages.
 
 ## Contribution guidelines
 
@@ -148,30 +120,15 @@ Substantial AI-generated or tool-generated contributions should be reviewed by t
 
 Do not commit credentials, confidential information, private keys, malicious code, or proprietary material that you are not authorized to publish.
 
-## Contributor agreement
+## Developer Certificate of Origin
 
-Contributions may require acceptance of Tunnet's applicable contributor agreement before they can be merged.
-
-If a contribution is owned or controlled by an employer or another organization, authorization from that organization may also be required.
-
-The contributor agreement process is separate from the public license applied to the repository.
+Every commit must be signed off under the [Developer Certificate of Origin](https://developercertificate.org/): add a `Signed-off-by:` line with your real name and email, which `git commit -s` does for you. By signing off you certify that you have the right to submit the change under the license of the files it touches.
 
 ## Licensing
 
-Tunnet uses a component-level licensing model.
+Each crate declares its license (MPL-2.0 or Apache-2.0) in its `Cargo.toml`. Contributions are accepted under the license of the files they change. Third-party material remains governed by its own license.
 
-Different parts of the repository may be distributed under different licenses, and third-party material remains governed by its respective license.
-
-The repository's licensing documentation and file-level SPDX metadata are authoritative for determining the license that applies to a particular file or component.
-
-Commercial licensing options may also be available for applicable Tunnet components.
-
-See:
-
-* `LICENSE`
-* the license texts under `licenses/`
-* `COMMERCIAL-LICENSE.md`
-* `TRADEMARKS.md`
+See `LICENSE`, the license texts under `licenses/`, and `TRADEMARKS.md`.
 
 ## Review and acceptance
 

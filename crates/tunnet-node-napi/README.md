@@ -103,4 +103,4 @@ Prebuilt binaries are published for:
 
 ## License
 
-MPL-2.0. See the repository [license map](../../LICENSING.md).
+MPL-2.0. See the repository [LICENSE](../../LICENSE).

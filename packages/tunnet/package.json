@@ -25,10 +25,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tunnetio/Tunnet.git",
+    "url": "git+https://github.com/tunnetio/core.git",
     "directory": "packages/tunnet"
   },
-  "homepage": "https://github.com/tunnetio/Tunnet#readme",
+  "homepage": "https://github.com/tunnetio/core#readme",
   "dependencies": {
     "@tunnet/sdk": "workspace:*"
   }

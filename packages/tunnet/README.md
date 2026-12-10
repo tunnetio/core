@@ -16,4 +16,4 @@ Prefer `@tunnet/sdk` in new projects. This package exists so `tunnet` on npm res
 
 ## License
 
-MPL-2.0. See the repository [license map](../../LICENSING.md).
+MPL-2.0. See the repository [LICENSE](../../LICENSE).
