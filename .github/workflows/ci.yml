@@ -11,6 +11,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  dco:
+    name: DCO sign-off
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check Signed-off-by on every commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          missing=0
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            if ! git log -1 --format=%B "$c" | grep -qE '^Signed-off-by: .+ <.+>$'; then
+              echo "::error::$(git log -1 --format='%h %s' "$c") has no Signed-off-by line (use git commit -s)"
+              missing=1
+            fi
+          done
+          exit $missing
+
   rust-check:
     name: Rust checks
     runs-on: ubuntu-latest
@@ -143,7 +167,7 @@ jobs:
   CI:
     name: CI
     if: always()
-    needs: [rust-check, test]
+    needs: [dco, rust-check, test]
     runs-on: ubuntu-latest
     steps:
       - name: Aggregate job results
@@ -153,10 +177,10 @@ jobs:
           echo "Job results: $RESULTS"
           for result in $RESULTS; do
             case "$result" in
-              failure|cancelled|skipped)
+              failure|cancelled)
                 echo "::error::A required job reported $result"
                 exit 1
                 ;;
             esac
           done
-          echo "All required jobs passed."
+          echo "All required jobs passed or were skipped."
