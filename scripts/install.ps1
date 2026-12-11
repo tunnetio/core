@@ -17,7 +17,7 @@ param(
     [switch]$NoService,
     [switch]$NoVerify,
     [string[]]$Bins = @("tunnet", "tunnetd"),
-    [string]$Repo = $(if ($env:TUNNET_REPO) { $env:TUNNET_REPO } else { "tunnetio/Tunnet" })
+    [string]$Repo = $(if ($env:TUNNET_REPO) { $env:TUNNET_REPO } else { "tunnetio/core" })
 )
 
 $ErrorActionPreference = "Stop"
