@@ -4,7 +4,7 @@
 #   curl -fsSL https://get.tunnet.io | sh
 #
 # Environment:
-#   TUNNET_REPO          Override repository (default: tunnetio/Tunnet)
+#   TUNNET_REPO          Override repository (default: tunnetio/core)
 #   TUNNET_INSTALL_DIR   Override install path (default: /usr/local/bin)
 #   TUNNET_NO_SERVICE    Set to 1 to skip service installation
 #   TUNNET_VERIFY        Set to 0 to skip attestation verification
@@ -12,9 +12,8 @@ set -eu
 
 main() {
 
-REPO="${TUNNET_REPO:-tunnetio/Tunnet}"
+REPO="${TUNNET_REPO:-tunnetio/core}"
 INSTALL_DIR="${TUNNET_INSTALL_DIR:-/usr/local/bin}"
-SERVICE_NAME="tunnet"
 VERSION=""
 INSTALL_SERVICE="${TUNNET_NO_SERVICE:+0}"
 INSTALL_SERVICE="${INSTALL_SERVICE:-1}"
@@ -61,7 +60,7 @@ Options:
   -h, --help        Show this help
 
 Environment:
-  TUNNET_REPO         Repository to download from (default: tunnetio/Tunnet)
+  TUNNET_REPO         Repository to download from (default: tunnetio/core)
   TUNNET_INSTALL_DIR  Override install directory
   TUNNET_NO_SERVICE   Set to 1 to skip service installation
   TUNNET_VERIFY       Set to 0 to skip attestation verification

@@ -164,10 +164,26 @@ jobs:
       - name: Run P2P-only mobile tests (without managed)
         run: cargo nextest run -p tunnet-mobile --no-default-features
 
+  scripts:
+    name: Release scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Test the Core manifest generator
+        run: bun test scripts/
+
+      - name: Check install scripts
+        run: shellcheck scripts/install.sh scripts/bench.sh
+
   CI:
     name: CI
     if: always()
-    needs: [dco, rust-check, test]
+    needs: [dco, rust-check, test, scripts]
     runs-on: ubuntu-latest
     steps:
       - name: Aggregate job results
