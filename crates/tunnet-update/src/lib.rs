@@ -10,6 +10,22 @@ const REPOSITORY_OWNER: &str = "tunnetio";
 const REPOSITORY_NAME: &str = "Tunnet";
 const RELEASE_WORKFLOW: &str = ".github/workflows/release-binaries.yml";
 
+/// Container format of a Core release asset.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArchiveFormat {
+    Zip,
+    TarGz,
+}
+
+impl ArchiveFormat {
+    pub fn extension(self) -> &'static str {
+        match self {
+            Self::Zip => "zip",
+            Self::TarGz => "tar.gz",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CoreArtifact {
     pub platform: String,
@@ -18,6 +34,17 @@ pub struct CoreArtifact {
     pub environment: Option<String>,
     pub url: String,
     pub sha256: String,
+}
+
+impl CoreArtifact {
+    /// Windows assets are zip archives, the others gzipped tarballs.
+    pub fn archive_format(&self) -> ArchiveFormat {
+        if self.platform == "windows" {
+            ArchiveFormat::Zip
+        } else {
+            ArchiveFormat::TarGz
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -142,11 +169,7 @@ fn workflow_identity(manifest: &CoreManifest) -> String {
 fn validate_artifact_url(manifest: &CoreManifest, artifact: &CoreArtifact) -> anyhow::Result<()> {
     let version = manifest.version.trim_start_matches('v');
     let target = artifact_target(artifact)?;
-    let extension = if artifact.platform == "windows" {
-        "zip"
-    } else {
-        "tar.gz"
-    };
+    let extension = artifact.archive_format().extension();
     let expected = format!(
         "https://github.com/{REPOSITORY_OWNER}/{REPOSITORY_NAME}/releases/download/v{version}/tunnet-headless-{version}-{target}.{extension}"
     );
