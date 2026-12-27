@@ -175,8 +175,15 @@ pub struct HostnameRoute {
 
 /// Upstream resolver list. `"system"` (alone) uses OS DNS configuration.
 /// Otherwise each entry is a nameserver URL (`udp+tcp://1.1.1.1:53`, `tls://1.1.1.1:853#cloudflare-dns.com`, …).
+///
+/// Not for a network to choose: names that are not Tunnet's are resolved by the
+/// system's own servers. Nothing tells us what those are on a phone yet.
 pub fn default_dns_upstream() -> Vec<String> {
-    vec!["udp+tcp://1.1.1.1:53".into(), "udp+tcp://8.8.8.8:53".into()]
+    if cfg!(any(target_os = "android", target_os = "ios")) {
+        vec!["udp+tcp://1.1.1.1:53".into(), "udp+tcp://8.8.8.8:53".into()]
+    } else {
+        vec!["system".into()]
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
